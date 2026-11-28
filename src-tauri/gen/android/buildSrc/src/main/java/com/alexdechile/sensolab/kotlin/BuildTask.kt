@@ -40,9 +40,10 @@ open class BuildTask : DefaultTask() {
             }
         }
 
-        throw GradleException(
-            "Native library for target '$target' is missing and cannot be built from gradle. " +
-                "Run `tauri android build` (or `tauri android dev`) from the project root first."
+        // Not all ABIs are pre-built (e.g. tauri-action only builds arm64-v8a).
+        // Skip the missing ones instead of failing the whole gradle build.
+        project.logger.warn(
+            "Native library for target '$target' not found; skipping (ABI will not be packaged)."
         )
     }
 }
