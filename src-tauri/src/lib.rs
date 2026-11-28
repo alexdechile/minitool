@@ -17,7 +17,7 @@ fn to_hex(color: Srgb<f32>) -> String {
 fn strip_accents(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        let lower = c.to_lowercase();
+        let lower: String = c.to_lowercase().collect();
         out.push(match lower.as_str() {
             "á" | "à" | "ä" | "â" => 'a',
             "é" | "è" | "ë" | "ê" => 'e',
@@ -133,16 +133,16 @@ fn name_to_rgb(name: &str) -> Option<(u8, u8, u8)> {
         ("amarillo dorado", (255, 215, 0)),
         ("naranja quemada", (255, 140, 0)),
     ];
-    for (k, rgb) in spanish.iter() {
-        if k.eq_ignore_ascii_case(&n) {
-            return Some(*rgb);
+    for (k, rgb) in spanish.iter().copied() {
+        if k.eq_ignore_ascii_case(n.as_str()) {
+            return Some(rgb);
         }
     }
 
     // 3) Fuzzy matching: find the closest candidate among Spanish + CSS names.
     let mut best_rgb: Option<[u8; 3]> = None;
     let mut best_dist: usize = usize::MAX;
-    let mut consider = |cname: &str, crgb: [u8; 3], n: &str| {
+    let mut consider = |cname: &str, crgb: (u8, u8, u8), n: &str| {
         let a = strip_accents(n).replace(' ', "");
         let b = strip_accents(cname).replace(' ', "");
         if a.is_empty() || b.is_empty() { return; }
@@ -150,15 +150,15 @@ fn name_to_rgb(name: &str) -> Option<(u8, u8, u8)> {
         let max_len = a.chars().count().max(b.chars().count());
         if max_len > 0 && dist <= 3 && dist < best_dist {
             best_dist = dist;
-            best_rgb = Some(crgb);
+            best_rgb = Some([crgb.0, crgb.1, crgb.2]);
         }
     };
 
-    for (k, rgb) in spanish.iter() {
-        consider(k, *rgb, &n);
+    for (k, rgb) in spanish.iter().copied() {
+        consider(k, rgb, n.as_str());
     }
     for (cn, cv) in color_name::css::COLORS_DATA.iter().copied() {
-        consider(cn, cv, &n);
+        consider(cn, (cv[0], cv[1], cv[2]), n.as_str());
     }
 
     if let Some(rgb) = best_rgb {
