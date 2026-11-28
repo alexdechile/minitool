@@ -30,7 +30,7 @@ open class BuildTask : DefaultTask() {
             else -> null
         }
         if (abi != null) {
-            val abiDir = File(project.projectDir, "app/src/main/jniLibs/$abi")
+            val abiDir = File(project.projectDir, "src/main/jniLibs/$abi")
             val hasLib = abiDir.exists() && abiDir.listFiles()?.any { it.name.endsWith(".so") } == true
             if (hasLib) {
                 project.logger.lifecycle(
