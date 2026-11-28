@@ -266,10 +266,10 @@ export default function ColorLens({ onBack }: Props) {
 
       {!capturedImage ? (
         <>
-          {mode === "pick" && (
+          {mode === "pick" && !result && (
             <div style={{
               position: "absolute",
-              top: "50%",
+              top: suggestions.length > 0 ? "28%" : "50%",
               left: "50%",
               transform: "translate(-50%, -50%)",
               zIndex: 5,
@@ -316,7 +316,7 @@ export default function ColorLens({ onBack }: Props) {
                       borderRadius: "12px",
                       background: "rgba(0,0,0,0.9)",
                       backdropFilter: "blur(8px)",
-                      maxHeight: "260px",
+                      maxHeight: "35vh",
                       overflowY: "auto",
                       boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
                     }}>
