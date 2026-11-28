@@ -19,6 +19,7 @@ export default function ColorLens({ onBack }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"camera" | "pick">("camera");
   const [manualHex, setManualHex] = useState("");
+  const [suggestions, setSuggestions] = useState<{ name: string; hex: string }[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -57,6 +58,25 @@ export default function ColorLens({ onBack }: Props) {
         }
     };
   }, [capturedImage]);
+
+  // Fetch color suggestions (debounced) whenever the user types a color name.
+  useEffect(() => {
+    const value = manualHex.trim();
+    if (!value) {
+      setSuggestions([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const list: { name: string; hex: string }[] = await invoke("color_suggestions", { input: value });
+        setSuggestions(list);
+      } catch (err) {
+        console.error("Suggestions failed:", err);
+        setSuggestions([]);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [manualHex]);
 
   const captureColor = async (e: React.MouseEvent | React.TouchEvent) => {
     if (!videoRef.current || !canvasRef.current || result) return;
@@ -269,21 +289,80 @@ export default function ColorLens({ onBack }: Props) {
                 Escribe el nombre del color
               </div>
               <div style={{ display: "flex", gap: "8px", width: "100%" }}>
-                <input
-                  type="text"
-                  value={manualHex}
-                  onChange={(e) => setManualHex(e.target.value)}
-                  placeholder="Ej. rojo, beige, azul"
-                  style={{
-                    flex: 1,
-                    padding: "12px 14px",
-                    borderRadius: "10px",
-                    border: "none",
-                    fontSize: "1rem",
-                    textAlign: "center",
-                    color: "#111",
-                  }}
-                />
+                <div style={{ position: "relative", flex: 1 }}>
+                  <input
+                    type="text"
+                    value={manualHex}
+                    onChange={(e) => setManualHex(e.target.value)}
+                    placeholder="Ej. rojo, beige, azul"
+                    style={{
+                      width: "100%",
+                      padding: "12px 14px",
+                      borderRadius: "10px",
+                      border: "none",
+                      fontSize: "1rem",
+                      textAlign: "left",
+                      color: "#111",
+                    }}
+                  />
+                  {suggestions.length > 0 && (
+                    <div style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: 0,
+                      right: 0,
+                      zIndex: 50,
+                      marginTop: "6px",
+                      borderRadius: "12px",
+                      background: "rgba(0,0,0,0.9)",
+                      backdropFilter: "blur(8px)",
+                      maxHeight: "260px",
+                      overflowY: "auto",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+                    }}>
+                      {suggestions.map((opt) => (
+                        <button
+                          key={opt.name}
+                          onClick={() => {
+                            setManualHex(opt.name);
+                            handleShowColor(opt.name);
+                            setSuggestions([]);
+                          }}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            width: "100%",
+                            textAlign: "left",
+                            padding: "10px 14px",
+                            border: "none",
+                            background: "none",
+                            color: "white",
+                            fontSize: "0.95rem",
+                            cursor: "pointer",
+                            borderBottom: "1px solid rgba(255,255,255,0.08)",
+                            WebkitTapHighlightColor: "transparent",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "20px",
+                              height: "20px",
+                              borderRadius: "4px",
+                              border: "1px solid rgba(255,255,255,0.4)",
+                              background: opt.hex,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>{opt.name}</span>
+                          <span style={{ marginLeft: "auto", fontSize: "0.8rem", opacity: 0.6 }}>
+                            {opt.hex}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <button
                   onClick={() => handleShowColor(manualHex)}
                   style={{
