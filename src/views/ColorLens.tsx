@@ -17,6 +17,8 @@ export default function ColorLens({ onBack }: Props) {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"camera" | "pick">("camera");
+  const [manualHex, setManualHex] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -108,6 +110,17 @@ export default function ColorLens({ onBack }: Props) {
     }
   };
 
+  const handleShowColor = async (hex: string) => {
+    const clean = hex.startsWith("#") ? hex.slice(1) : hex;
+    if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
+      setError("Hex inválido. Usa el formato #RRGGBB (ej. #FF5733)");
+      return;
+    }
+    setError(null);
+    setCapturedImage(null);
+    handleAnalyze("#" + clean.toUpperCase());
+  };
+
   const handleCopyDesign = async () => {
     if (!result) return;
     const content = `${result.design_md}\n\nPalette: ${result.palette.join(", ")}`;
@@ -162,6 +175,48 @@ export default function ColorLens({ onBack }: Props) {
         ✕
       </button>
 
+      <div style={{
+        position: "absolute",
+        top: "16px",
+        left: "80px",
+        zIndex: 100,
+        display: "flex",
+        gap: "8px",
+      }}>
+        <button
+          onClick={() => { setMode("camera"); setResult(null); setCapturedImage(null); setError(null); }}
+          style={{
+            padding: "10px 16px",
+            borderRadius: "10px",
+            border: "none",
+            background: mode === "camera" ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.15)",
+            color: "white",
+            fontWeight: 600,
+            fontSize: "0.85rem",
+            cursor: "pointer",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          Cámara
+        </button>
+        <button
+          onClick={() => { setMode("pick"); setResult(null); setCapturedImage(null); setError(null); }}
+          style={{
+            padding: "10px 16px",
+            borderRadius: "10px",
+            border: "none",
+            background: mode === "pick" ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.15)",
+            color: "white",
+            fontWeight: 600,
+            fontSize: "0.85rem",
+            cursor: "pointer",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          Especificar color
+        </button>
+      </div>
+
       {error && (
         <div style={{
           position: "absolute",
@@ -189,19 +244,85 @@ export default function ColorLens({ onBack }: Props) {
       )}
 
       {!capturedImage ? (
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-          onClick={captureColor}
-          onTouchStart={captureColor}
-        />
+        <>
+          {mode === "pick" && (
+            <div style={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              zIndex: 5,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "12px",
+              width: "80%",
+              maxWidth: "360px",
+              padding: "24px",
+              background: "rgba(0,0,0,0.55)",
+              backdropFilter: "blur(12px)",
+              borderRadius: "20px",
+              color: "white",
+            }}>
+              <div style={{ fontSize: "1rem", opacity: 0.9 }}>
+                Escribe el código hex del color
+              </div>
+              <div style={{ display: "flex", gap: "8px", width: "100%" }}>
+                <input
+                  type="text"
+                  maxLength={7}
+                  value={manualHex}
+                  onChange={(e) => setManualHex(e.target.value.toUpperCase())}
+                  placeholder="#RRGGBB"
+                  style={{
+                    flex: 1,
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    border: "none",
+                    textTransform: "uppercase",
+                    fontFamily: "monospace",
+                    fontSize: "1rem",
+                    textAlign: "center",
+                    color: "#111",
+                  }}
+                />
+                <button
+                  onClick={() => handleShowColor(manualHex)}
+                  style={{
+                    padding: "12px 20px",
+                    borderRadius: "10px",
+                    border: "none",
+                    background: "#007AFF",
+                    color: "white",
+                    fontWeight: 700,
+                    fontSize: "1rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  Mostrar
+                </button>
+              </div>
+              <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
+                Ejemplo: #FF5733
+              </div>
+            </div>
+          )}
+          {mode === "camera" ? (
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+              onClick={captureColor}
+              onTouchStart={captureColor}
+            />
+          ) : null}
+        </>
       ) : (
         <div style={{
           width: "100%",
