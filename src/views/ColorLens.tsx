@@ -101,24 +101,25 @@ export default function ColorLens({ onBack }: Props) {
   const handleAnalyze = async (hex: string) => {
     setLoading(true);
     try {
-      const res: ColorResult = await invoke("analyze_color", { hex });
+      const res: ColorResult = await invoke("analyze_color", { input: hex });
       setResult(res);
     } catch (err) {
       console.error("Analysis failed:", err);
+      setError(typeof err === "string" ? err : "No pude interpretar ese color");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleShowColor = async (hex: string) => {
-    const clean = hex.startsWith("#") ? hex.slice(1) : hex;
-    if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
-      setError("Hex inválido. Usa el formato #RRGGBB (ej. #FF5733)");
+  const handleShowColor = async (input: string) => {
+    const value = input.trim();
+    if (!value) {
+      setError("Escribe un color, por ejemplo: rojo");
       return;
     }
     setError(null);
     setCapturedImage(null);
-    handleAnalyze("#" + clean.toUpperCase());
+    handleAnalyze(value);
   };
 
   const handleCopyDesign = async () => {
@@ -265,22 +266,19 @@ export default function ColorLens({ onBack }: Props) {
               color: "white",
             }}>
               <div style={{ fontSize: "1rem", opacity: 0.9 }}>
-                Escribe el código hex del color
+                Escribe el nombre del color
               </div>
               <div style={{ display: "flex", gap: "8px", width: "100%" }}>
                 <input
                   type="text"
-                  maxLength={7}
                   value={manualHex}
-                  onChange={(e) => setManualHex(e.target.value.toUpperCase())}
-                  placeholder="#RRGGBB"
+                  onChange={(e) => setManualHex(e.target.value)}
+                  placeholder="Ej. rojo, beige, azul"
                   style={{
                     flex: 1,
                     padding: "12px 14px",
                     borderRadius: "10px",
                     border: "none",
-                    textTransform: "uppercase",
-                    fontFamily: "monospace",
                     fontSize: "1rem",
                     textAlign: "center",
                     color: "#111",
@@ -303,7 +301,7 @@ export default function ColorLens({ onBack }: Props) {
                 </button>
               </div>
               <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                Ejemplo: #FF5733
+                Ej: rojo, beige, azul, verde
               </div>
             </div>
           )}
