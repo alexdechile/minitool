@@ -59,8 +59,8 @@ open class BuildTask : DefaultTask() {
             } else if (project.logger.isEnabled(LogLevel.INFO)) {
                 args("-v")
             }
-            if (release) {
-                args("--release")
+            if (release == false) {
+                args("--debug")
             }
             args(listOf("--target", target))
         }.assertNormalExitValue()
