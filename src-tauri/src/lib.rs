@@ -289,6 +289,47 @@ fn color_family(input: &str) -> Option<Vec<(&'static str, [u8; 3])>> {
     })
 }
 
+const FAMILY_KEYS: &[&str] = &[
+    "azul", "blue", "rojo", "red", "verde", "green", "amarillo", "yellow",
+    "naranja", "orange", "morado", "purple", "violeta", "violet", "rosa", "pink",
+    "marron", "marrón", "brown", "cafe", "café", "gris", "gray", "grey",
+    "blanco", "white", "negro", "black",
+];
+
+/// Look up an exact family member name (e.g. "Rojo ladrillo") across all families.
+fn family_lookup(name: &str) -> Option<(u8, u8, u8)> {
+    let n = strip_accents(name).trim().to_lowercase();
+    for key in FAMILY_KEYS {
+        if let Some(list) = color_family(key) {
+            for (cname, rgb) in list {
+                if strip_accents(cname).trim().to_lowercase() == n {
+                    return Some((rgb[0], rgb[1], rgb[2]));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Return the family that contains a member matching the input as a substring.
+fn family_substring(input: &str) -> Option<Vec<(&'static str, [u8; 3])>> {
+    let n = strip_accents(input).trim().to_lowercase();
+    if n.is_empty() {
+        return None;
+    }
+    for key in FAMILY_KEYS {
+        if let Some(list) = color_family(key) {
+            if list
+                .iter()
+                .any(|(cname, _)| strip_accents(cname).to_lowercase().contains(n.as_str()))
+            {
+                return Some(list);
+            }
+        }
+    }
+    None
+}
+
 #[tauri::command]
 fn color_suggestions(input: String) -> Vec<ColorOption> {
     let trimmed = input.trim();
@@ -296,14 +337,22 @@ fn color_suggestions(input: String) -> Vec<ColorOption> {
         return Vec::new();
     }
 
-    if let Some(list) = color_family(trimmed) {
-        return list
-            .into_iter()
+    let to_options = |list: Vec<(&str, [u8; 3])>| -> Vec<ColorOption> {
+        list.into_iter()
             .map(|(name, rgb)| ColorOption {
                 name: name.to_string(),
                 hex: format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]),
             })
-            .collect();
+            .collect()
+    };
+
+    if let Some(list) = color_family(trimmed) {
+        return to_options(list);
+    }
+
+    // Typing a family member ("Rojo ladrillo", "azul marino") shows that family.
+    if let Some(list) = family_substring(trimmed) {
+        return to_options(list);
     }
 
     // Fallback: substring match over the CSS color table.
@@ -338,7 +387,7 @@ fn analyze_color(input: String) -> Result<ColorResult, String> {
     } else if trimmed.len() == 6 && trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
         format!("#{}", trimmed.to_uppercase())
     } else {
-        match name_to_rgb(trimmed) {
+        match name_to_rgb(trimmed).or_else(|| family_lookup(trimmed)) {
             Some((r, g, b)) => format!("#{:02X}{:02X}{:02X}", r, g, b),
             None => {
                 return Err(format!(

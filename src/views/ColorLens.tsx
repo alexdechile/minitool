@@ -238,7 +238,7 @@ export default function ColorLens({ onBack }: Props) {
         </button>
       </div>
 
-      {error && (
+      {error && mode === "camera" && (
         <div style={{
           position: "absolute",
           top: "50%",
@@ -253,14 +253,14 @@ export default function ColorLens({ onBack }: Props) {
           backdropFilter: "blur(10px)",
         }}>
           <div>⚠️ {error}</div>
-          <button onClick={() => window.location.reload()} style={{
+          <button onClick={() => setError(null)} style={{
             marginTop: "10px",
             padding: "8px 16px",
             borderRadius: "8px",
             border: "1px solid white",
             background: "none",
             color: "white",
-          }}>Reintentar</button>
+          }}>Entendido</button>
         </div>
       )}
 
@@ -269,7 +269,7 @@ export default function ColorLens({ onBack }: Props) {
           {mode === "pick" && !result && (
             <div style={{
               position: "absolute",
-              top: suggestions.length > 0 ? "28%" : "50%",
+              top: "50%",
               left: "50%",
               transform: "translate(-50%, -50%)",
               zIndex: 5,
@@ -279,6 +279,8 @@ export default function ColorLens({ onBack }: Props) {
               gap: "12px",
               width: "80%",
               maxWidth: "360px",
+              maxHeight: "78vh",
+              overflowY: "auto",
               padding: "24px",
               background: "rgba(0,0,0,0.55)",
               backdropFilter: "blur(12px)",
@@ -288,8 +290,8 @@ export default function ColorLens({ onBack }: Props) {
               <div style={{ fontSize: "1rem", opacity: 0.9 }}>
                 Escribe el nombre del color
               </div>
-              <div style={{ display: "flex", gap: "8px", width: "100%" }}>
-                <div style={{ position: "relative", flex: 1 }}>
+              <div style={{ display: "flex", gap: "8px", width: "100%", alignItems: "flex-start" }}>
+                <div style={{ flex: 1 }}>
                   <input
                     type="text"
                     value={manualHex}
@@ -305,63 +307,6 @@ export default function ColorLens({ onBack }: Props) {
                       color: "#111",
                     }}
                   />
-                  {suggestions.length > 0 && (
-                    <div style={{
-                      position: "absolute",
-                      top: "100%",
-                      left: 0,
-                      right: 0,
-                      zIndex: 50,
-                      marginTop: "6px",
-                      borderRadius: "12px",
-                      background: "rgba(0,0,0,0.9)",
-                      backdropFilter: "blur(8px)",
-                      maxHeight: "35vh",
-                      overflowY: "auto",
-                      boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
-                    }}>
-                      {suggestions.map((opt) => (
-                        <button
-                          key={opt.name}
-                          onClick={() => {
-                            setManualHex(opt.name);
-                            handleShowColor(opt.name);
-                            setSuggestions([]);
-                          }}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "10px",
-                            width: "100%",
-                            textAlign: "left",
-                            padding: "10px 14px",
-                            border: "none",
-                            background: "none",
-                            color: "white",
-                            fontSize: "0.95rem",
-                            cursor: "pointer",
-                            borderBottom: "1px solid rgba(255,255,255,0.08)",
-                            WebkitTapHighlightColor: "transparent",
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: "20px",
-                              height: "20px",
-                              borderRadius: "4px",
-                              border: "1px solid rgba(255,255,255,0.4)",
-                              background: opt.hex,
-                              flexShrink: 0,
-                            }}
-                          />
-                          <span>{opt.name}</span>
-                          <span style={{ marginLeft: "auto", fontSize: "0.8rem", opacity: 0.6 }}>
-                            {opt.hex}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
                 <button
                   onClick={() => handleShowColor(manualHex)}
@@ -374,14 +319,70 @@ export default function ColorLens({ onBack }: Props) {
                     fontWeight: 700,
                     fontSize: "1rem",
                     cursor: "pointer",
+                    flexShrink: 0,
                   }}
                 >
                   Mostrar
                 </button>
               </div>
+              {suggestions.length > 0 && (
+                <div style={{
+                  width: "100%",
+                  borderRadius: "12px",
+                  background: "rgba(0,0,0,0.9)",
+                  maxHeight: "36vh",
+                  overflowY: "auto",
+                }}>
+                  {suggestions.map((opt) => (
+                    <button
+                      key={opt.name}
+                      onClick={() => {
+                        setManualHex(opt.name);
+                        handleShowColor(opt.name);
+                        setSuggestions([]);
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "10px 14px",
+                        border: "none",
+                        background: "none",
+                        color: "white",
+                        fontSize: "0.95rem",
+                        cursor: "pointer",
+                        borderBottom: "1px solid rgba(255,255,255,0.08)",
+                        WebkitTapHighlightColor: "transparent",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "20px",
+                          height: "20px",
+                          borderRadius: "4px",
+                          border: "1px solid rgba(255,255,255,0.4)",
+                          background: opt.hex,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{opt.name}</span>
+                      <span style={{ marginLeft: "auto", fontSize: "0.8rem", opacity: 0.6 }}>
+                        {opt.hex}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
                 Ej: rojo, beige, azul, verde
               </div>
+              {error && (
+                <div style={{ color: "#ff6b6b", fontSize: "0.85rem", textAlign: "center" }}>
+                  ⚠️ {error}
+                </div>
+              )}
             </div>
           )}
           {mode === "camera" ? (
