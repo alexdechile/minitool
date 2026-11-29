@@ -154,6 +154,21 @@ export default function ColorLens({ onBack }: Props) {
     }
   };
 
+  const handleSharePng = async () => {
+    if (!result) return;
+    try {
+      const { path }: { path: string } = await invoke("generate_palette_png", {
+        hex: result.hex,
+        name: result.name,
+        palette: result.palette,
+      });
+      await invoke("plugin:share|share_file", { path });
+    } catch (err) {
+      console.error("Share PNG failed:", err);
+      alert("No se pudo compartir la imagen.");
+    }
+  };
+
   const handleRetake = () => {
       setResult(null);
       setCapturedImage(null);
@@ -559,6 +574,21 @@ export default function ColorLens({ onBack }: Props) {
               }}
             >
               Copiar Diseño (Markdown)
+            </button>
+            <button
+              onClick={handleSharePng}
+              style={{
+                padding: "16px",
+                borderRadius: "14px",
+                border: "none",
+                background: "#007AFF",
+                color: "white",
+                fontWeight: 700,
+                fontSize: "1.1rem",
+                cursor: "pointer",
+              }}
+            >
+              Compartir Paleta (PNG)
             </button>
             <button
               onClick={handleRetake}

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use palette::{Srgb, Hsl, FromColor, ShiftHue, Lighten};
+use image::{Rgb, RgbImage};
 
 #[derive(Serialize, Deserialize)]
 struct ColorResult {
@@ -457,6 +458,62 @@ The main color should be used for primary actions, while the analogous colors pr
     })
 }
 
+#[derive(Serialize)]
+struct PalettePng {
+    path: String,
+}
+
+fn parse_hex(hex: &str) -> (u8, u8, u8) {
+    let h = hex.trim_start_matches('#');
+    (
+        u8::from_str_radix(&h[0..2], 16).unwrap_or(0),
+        u8::from_str_radix(&h[2..4], 16).unwrap_or(0),
+        u8::from_str_radix(&h[4..6], 16).unwrap_or(0),
+    )
+}
+
+/// Genera una imagen PNG con la paleta de colores y devuelve la ruta del archivo.
+#[tauri::command]
+fn generate_palette_png(hex: String, name: String, palette: Vec<String>) -> Result<PalettePng, String> {
+    let swatch_w: u32 = 400;
+    let swatch_h: u32 = 110;
+    let pad: u32 = 24;
+    let total_h = pad + palette.len() as u32 * (swatch_h + pad);
+
+    let mut img = RgbImage::new(swatch_w, total_h);
+    let white = Rgb([255, 255, 255]);
+
+    // Fondo blanco
+    for y in 0..total_h {
+        for x in 0..swatch_w {
+            img.put_pixel(x, y, white);
+        }
+    }
+
+    // Barras de color
+    for (i, h) in palette.iter().enumerate() {
+        let (r, g, b) = parse_hex(h);
+        let y0 = pad + i * (swatch_h + pad);
+        for y in y0..y0 + swatch_h {
+            for x in 0..swatch_w {
+                img.put_pixel(x, y, Rgb([r, g, b]));
+            }
+        }
+    }
+
+    let safe_name = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+        .collect::<String>()
+        .replace(' ', "_");
+    let file = std::env::temp_dir().join(format!("sensolab_palette_{}.png", safe_name));
+    img.save(&file).map_err(|e| format!("No se pudo guardar la imagen: {}", e))?;
+
+    Ok(PalettePng {
+        path: file.to_string_lossy().to_string(),
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -464,7 +521,7 @@ pub fn run() {
         .plugin(tauri_plugin_share::init())
         .plugin(tauri_plugin_sharekit::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![analyze_color, color_suggestions])
+        .invoke_handler(tauri::generate_handler![analyze_color, color_suggestions, generate_palette_png])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
