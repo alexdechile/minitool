@@ -492,8 +492,9 @@ fn generate_palette_png(hex: String, name: String, palette: Vec<String>) -> Resu
 
     // Barras de color
     for (i, h) in palette.iter().enumerate() {
+        let ii = i as u32;
         let (r, g, b) = parse_hex(h);
-        let y0 = pad + i * (swatch_h + pad);
+        let y0 = pad + ii * (swatch_h + pad);
         for y in y0..y0 + swatch_h {
             for x in 0..swatch_w {
                 img.put_pixel(x, y, Rgb([r, g, b]));
